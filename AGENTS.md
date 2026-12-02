@@ -1,45 +1,33 @@
-# RBBarbatos Party Plugin - AI Agents
+# RBBarbatos Party — Agent Guide
 
-This repository contains the **Party** system for RBBarbatos: a Roblox (Luau)
-plugin that lets up to six players form a party and teleport together, gated by a
-consent-based voting flow. Its responsibilities are party membership (capacity,
-join/leave) and a server-authoritative teleport agreement (per-member consent, a
-5-second countdown, and abort-at-any-time). All AI agents working on this project
-must strictly adhere to the rules in this document and the architectural guidance
-in [SKILLS.md](SKILLS.md).
+This file covers this repository only. It describes this package and nothing outside it.
 
-## Strict Rules
+## What this package is
 
-- Agents must ask for the user's approval before editing `AGENTS.md` or `SKILLS.md`.
-- Never work directly on the `master` or `main` branch.
-- Always verify that your current task aligns with the active branch. If it does
-  not, create a new branch. Do not create a new branch if you are continuing
-  existing work on the appropriate branch.
+This repository is the RBBarbatos Party system: up to six players form a party and teleport together, gated by a unanimous, server-tallied vote and a 5-second countdown that any member can cancel.
 
-The root `AGENTS.md` and `SKILLS.md` files must remain universally applicable to
-the entire repository. If you conceptualize a new instruction or skill that is
-specific to a certain context and not universally applicable, create it within
-the `.agents/` or `.skills/` directories instead.
+## Layout
 
-## Directory Structure
+| Path | What lives there |
+|---|---|
+| `src/server/` | Server-authoritative logic, including the central API module |
+| `src/client/` | Read-only client: observes replicated state and drives the UI |
+| `src/shared/` | Server/client contract: types, constants, configuration, remote names |
+| `wiki/information/` | Human documentation for this package |
+| `wiki/logs/` | Release notes, one folder per version |
+| `.agents/index/` | Every index of this repository, starting at `root-index.md` |
+| `.agents/memory/` | Task records and decisions for this repository |
 
-- `.agents/{type}/{name}.md`
-- `.skills/{type}/{name}.md`
+Start at [`.agents/index/root-index.md`](.agents/index/root-index.md) to find any file in this
+repository. Installation is in [`wiki/information/installation.md`](wiki/information/installation.md).
 
-## Indexing Rules
+## Central API
 
-- All indexes must be written within this `AGENTS.md` file.
-- All references and indexing for files within the `.agents/` and `.skills/`
-  directories MUST be written as bullet points directly within this `AGENTS.md`
-  file.
-- Do not use or create central index files (such as `README.md`) inside the
-  `.agents/` or `.skills/` directories.
+`PartyAPI` ([`src/server/PartyAPI.luau`](src/server/PartyAPI.luau)) is the single public entry point of this package. Server-side
+consumers require it and nothing else; extend it rather than reaching into the modules behind it.
+Its methods are documented in [`wiki/information/api.md`](wiki/information/api.md).
 
-## Index
-
-- IF continuing the Wally manifest work: READ `.agents/memory/tasks/wally-manifest.md`
-
-## Coding Standards & Code Generation
+## Coding Standards
 
 When instructed to create, modify, or refactor code, agents MUST follow these
 principles:
@@ -74,10 +62,3 @@ principles:
 - **Non-Blocking Critical Paths:** Do not yield (`task.wait()`) inside the voting
   or countdown decision logic. Drive timers with `task.delay`/`os.clock` guarded
   by a round token so stale timers cannot fire late.
-
-## Suggesting New Content
-
-While working, if you discover a useful idea, rule, or skill that could improve
-`AGENTS.md` or `SKILLS.md`, do not apply the changes immediately. Instead, upon
-finishing your current task, suggest the new additions to the user and allow them
-to decide whether to integrate them.
