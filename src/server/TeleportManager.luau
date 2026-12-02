@@ -20,6 +20,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Types = require(Shared:WaitForChild("Types"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local PartyService = require(script.Parent:WaitForChild("PartyService"))
+local VoteRules = require(script.Parent:WaitForChild("VoteRules"))
 
 -- Internal per-round state.
 type Session = {
@@ -97,12 +98,7 @@ function TeleportManager.requestTeleport(self: TeleportManager, player: Player, 
 	local remotes = self._deps.remotes
 
 	-- Validate the destination: a positive integer place id.
-	if
-		typeof(placeId) ~= "number"
-		or placeId ~= placeId -- NaN
-		or placeId <= 0
-		or math.floor(placeId) ~= placeId
-	then
+	if not VoteRules.isValidPlaceId(placeId) then
 		remotes.Notify:FireClient(player, "That destination is not valid.")
 		return
 	end
