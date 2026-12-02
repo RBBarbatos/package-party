@@ -159,21 +159,32 @@ function TeleportManager.requestTeleport(self: TeleportManager, player: Player, 
 		return
 	end
 
+	self:_openVote(session, party, player)
+end
+
+-- A new round has required voters: prompt them, publish the opening tally, and
+-- arm the vote timeout.
+function TeleportManager._openVote(
+	self: TeleportManager,
+	session: Session,
+	party: PartyService.Party,
+	initiator: Player
+)
 	-- Prompt every other member to vote.
 	local request: Types.VoteRequest = {
 		token = session.token,
-		initiatorName = player.DisplayName,
-		placeId = placeId,
+		initiatorName = initiator.DisplayName,
+		placeId = session.placeId,
 		timeoutSeconds = Config.voteTimeoutSeconds,
 	}
 	for _, member in self._deps.partyService:getMemberPlayers(party) do
-		if member.UserId ~= player.UserId then
-			remotes.VoteRequested:FireClient(member, request)
+		if member.UserId ~= initiator.UserId then
+			self._deps.remotes.VoteRequested:FireClient(member, request)
 		end
 	end
 	-- Then send the opening tally to everyone (the initiator included).
 	self:_broadcastProgress(session)
-	self._deps.onPhaseChanged(party.id)
+	self._deps.onPhaseChanged(session.partyId)
 
 	-- Fail closed: if a member never answers in time, their vote becomes a Cancel,
 	-- which aborts the round. The token guard makes this timer a no-op if the round
