@@ -42,3 +42,18 @@ rules, so every package is mapped, documented, and structured the same way.
 - Landed: `wiki/information/installation.md`; links updated.
 - Left: the refactor, the index tree, and the release.
 - Next task depends on: the `wiki/information/` paths, which the index lists.
+
+### Task 3 — refactor/code-structure
+
+- Landed:
+  - `.agents/memory/decisions/code-audit.md`: the code structure audit and its ordered steps.
+  - `src/server/PartyAPI.luau`: the central server API; owns the service instances and the party sync, and gives the leave sequence one home. `init.server.luau` now goes through it.
+  - `src/server/VoteRules.luau`: pure place id validation and required-voter roster, extracted from `TeleportManager`.
+  - `TeleportManager._afterInPhase`: one home for the round-token timer guard.
+  - `TeleportManager._openVote`: vote opening split out of `requestTeleport`.
+  - `PartyService`: one constant for the already-in-a-party message.
+  - `src/shared/Remotes.luau`: `get` split into a server function and a client function.
+  - `src/client/AbortMessage.luau`: abort text extracted from the client bootstrap.
+  - `wiki/information/api.md` documents `PartyAPI`; `README.md` points to it.
+- Left: the audit's "Not changing" items: the `UIUtil` rename, moving `Notify` replies out of `TeleportManager`, and the `Players` lookups in `PartyService`.
+- Next task depends on: the new paths `src/server/PartyAPI.luau`, `src/server/VoteRules.luau`, `src/client/AbortMessage.luau`, `wiki/information/api.md`, and `.agents/memory/decisions/code-audit.md`, which the index lists.

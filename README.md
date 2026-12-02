@@ -25,8 +25,9 @@ intents (request, vote, cancel); they never tally votes or run the timer.
 This is a [Rojo](https://rojo.space) project.
 
 - `src/shared` - `Config`, `Types`, and the `Remotes` definitions (ReplicatedStorage).
-- `src/server` - `PartyService` (roster + capacity) and `TeleportManager` (the
-  voting/countdown state machine).
+- `src/server` - `PartyAPI`, the central API every server-side consumer requires,
+  in front of `PartyService` (roster + capacity) and `TeleportManager` (the
+  voting/countdown state machine). See [wiki/information/api.md](wiki/information/api.md).
 - `src/client` - the read-only controller and the UI (party HUD, vote prompt,
   countdown overlay).
 
