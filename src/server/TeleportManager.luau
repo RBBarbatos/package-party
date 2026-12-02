@@ -114,16 +114,8 @@ function TeleportManager.requestTeleport(self: TeleportManager, player: Player, 
 		return
 	end
 
-	-- Required voters = everyone except the initiator, who is treated as having
-	-- accepted by virtue of requesting the teleport.
-	local votes: { [number]: boolean } = {}
-	local requiredCount = 0
-	for _, userId in party.memberIds do
-		if userId ~= player.UserId then
-			votes[userId] = false
-			requiredCount += 1
-		end
-	end
+	-- Required voters = everyone except the initiator.
+	local votes, requiredCount = VoteRules.requiredVoters(party.memberIds, player.UserId)
 
 	self._nextToken += 1
 	local session: Session = {
