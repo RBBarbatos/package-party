@@ -45,43 +45,50 @@ export type RemoteSet = {
 	Notify: RemoteEvent,
 }
 
-local Remotes = {}
-
--- Get (server) or wait for (client) the shared RemoteEvent set.
-function Remotes.get(): RemoteSet
-	local isServer = RunService:IsServer()
-
+-- Server: find or create the folder and every event. Idempotent, so repeated
+-- calls return the same instances.
+local function findOrCreateOnServer(): { [string]: RemoteEvent }
 	local folder: Folder
-	if isServer then
-		local existing = ReplicatedStorage:FindFirstChild(Config.remotesFolderName)
-		if existing and existing:IsA("Folder") then
-			folder = existing
-		else
-			folder = Instance.new("Folder")
-			folder.Name = Config.remotesFolderName
-			folder.Parent = ReplicatedStorage
-		end
+	local existing = ReplicatedStorage:FindFirstChild(Config.remotesFolderName)
+	if existing and existing:IsA("Folder") then
+		folder = existing
 	else
-		folder = ReplicatedStorage:WaitForChild(Config.remotesFolderName) :: Folder
+		folder = Instance.new("Folder")
+		folder.Name = Config.remotesFolderName
+		folder.Parent = ReplicatedStorage
 	end
 
 	local set: { [string]: RemoteEvent } = {}
 	for _, name in EVENT_NAMES do
-		if isServer then
-			local existing = folder:FindFirstChild(name)
-			if existing and existing:IsA("RemoteEvent") then
-				set[name] = existing
-			else
-				local event = Instance.new("RemoteEvent")
-				event.Name = name
-				event.Parent = folder
-				set[name] = event
-			end
+		local existingEvent = folder:FindFirstChild(name)
+		if existingEvent and existingEvent:IsA("RemoteEvent") then
+			set[name] = existingEvent
 		else
-			set[name] = folder:WaitForChild(name) :: RemoteEvent
+			local event = Instance.new("RemoteEvent")
+			event.Name = name
+			event.Parent = folder
+			set[name] = event
 		end
 	end
+	return set
+end
 
+-- Client: wait for the server to have created the folder and every event.
+local function waitOnClient(): { [string]: RemoteEvent }
+	local folder = ReplicatedStorage:WaitForChild(Config.remotesFolderName) :: Folder
+
+	local set: { [string]: RemoteEvent } = {}
+	for _, name in EVENT_NAMES do
+		set[name] = folder:WaitForChild(name) :: RemoteEvent
+	end
+	return set
+end
+
+local Remotes = {}
+
+-- Get (server) or wait for (client) the shared RemoteEvent set.
+function Remotes.get(): RemoteSet
+	local set = if RunService:IsServer() then findOrCreateOnServer() else waitOnClient()
 	return set :: any
 end
 
