@@ -48,6 +48,13 @@ duplicate that index.
 | src/shared/Types.luau | Shared type definitions. |
 | src/shared/Remotes.luau | RemoteEvent definitions bridging server and client. |
 
+## wiki/ — Release Logs
+
+| Path | Purpose |
+|---|---|
+| wiki/logs/INDEX.md | Release log index: one row per version. |
+| wiki/logs/0/1/0/CHANGELOG.md | Release notes for 0.1.0. |
+
 ## .agents/ — Modular Agent Rules
 
 Context-specific agent files: task records under `.agents/memory/tasks/`. The
