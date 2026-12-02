@@ -57,3 +57,9 @@ rules, so every package is mapped, documented, and structured the same way.
   - `wiki/information/api.md` documents `PartyAPI`; `README.md` points to it.
 - Left: the audit's "Not changing" items: the `UIUtil` rename, moving `Notify` replies out of `TeleportManager`, and the `Players` lookups in `PartyService`.
 - Next task depends on: the new paths `src/server/PartyAPI.luau`, `src/server/VoteRules.luau`, `src/client/AbortMessage.luau`, `wiki/information/api.md`, and `.agents/memory/decisions/code-audit.md`, which the index lists.
+
+### Task 4 — docs/agents-guide
+
+- Added at the owner's request after this record was written; the task list above is updated at release.
+- Landed: `AGENTS.md` rewritten to describe only this package: what it is, its layout, its central API, and its own coding standards. Generic Git, commit, and indexing rules that come from outside this repository are gone.
+- Next task depends on: `AGENTS.md` pointing at `.agents/index/root-index.md`, which the index task creates.
