@@ -21,8 +21,8 @@ explicitly accept and **no one** cancels - before or during the countdown. You
 respect the boundaries between `src/server`, `src/client`, and `src/shared` at all
 times.
 
-The Git workflow and commit conventions are defined in [AGENTS.md](AGENTS.md) and
-the files it indexes under `.agents/git/`. This skill builds the coding *workflow*
+The Git workflow and commit conventions come from the shared instruction set the
+agent coding IDE imports; this repository keeps no local copy. This skill builds the coding *workflow*
 on top of them; it does not restate them.
 
 ## Persistence

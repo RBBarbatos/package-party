@@ -37,8 +37,6 @@ the `.agents/` or `.skills/` directories instead.
 
 ## Index
 
-- IF writing a commit message or preparing a commit: READ `.agents/git/commits.md`
-- IF creating a branch, scoping a task, or managing pull requests: READ `.agents/git/workflows.md`
 - IF continuing the Wally manifest work: READ `.agents/memory/tasks/wally-manifest.md`
 
 ## Coding Standards & Code Generation

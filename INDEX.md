@@ -50,6 +50,6 @@ duplicate that index.
 
 ## .agents/ — Modular Agent Rules
 
-Context-specific agent rules: Git conventions under `.agents/git/`. The
+Context-specific agent files: task records under `.agents/memory/tasks/`. The
 authoritative, file-by-file index of these lives in [AGENTS.md](AGENTS.md) — see its
 "Index" section.
