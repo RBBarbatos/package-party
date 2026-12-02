@@ -20,6 +20,10 @@ local Config = require(Shared:WaitForChild("Config"))
 local Types = require(Shared:WaitForChild("Types"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local PartyService = require(script.Parent:WaitForChild("PartyService"))
+local VoteRules = require(script.Parent:WaitForChild("VoteRules"))
+
+-- The phases a running round can be in (a party with no round is "Idle").
+type RoundPhase = "Voting" | "Countdown"
 
 -- Internal per-round state.
 type Session = {
@@ -27,7 +31,7 @@ type Session = {
 	partyId: string,
 	initiatorUserId: number,
 	placeId: number,
-	phase: "Voting" | "Countdown",
+	phase: RoundPhase,
 	-- Required voters: every member except the initiator. Value is whether they
 	-- have accepted yet. A userId absent from this map is not a required voter.
 	votes: { [number]: boolean },
@@ -70,6 +74,26 @@ function TeleportManager.getPhase(self: TeleportManager, partyId: string): Types
 	return if session then session.phase else "Idle"
 end
 
+-- Run `action` after `seconds`, but only if the same round is still current and
+-- still in `phase`. The token guard turns a late timer from a round that already
+-- advanced or ended into a no-op.
+function TeleportManager._afterInPhase(
+	self: TeleportManager,
+	session: Session,
+	phase: RoundPhase,
+	seconds: number,
+	action: (current: Session) -> ()
+)
+	local token = session.token
+	local partyId = session.partyId
+	task.delay(seconds, function()
+		local current = self._sessions[partyId]
+		if current and current.token == token and current.phase == phase then
+			action(current)
+		end
+	end)
+end
+
 -- Fire a RemoteEvent to every currently-connected member of a party.
 function TeleportManager._fireToParty(self: TeleportManager, partyId: string, event: RemoteEvent, payload: any)
 	local party = self._deps.partyService:getParty(partyId)
@@ -97,12 +121,7 @@ function TeleportManager.requestTeleport(self: TeleportManager, player: Player, 
 	local remotes = self._deps.remotes
 
 	-- Validate the destination: a positive integer place id.
-	if
-		typeof(placeId) ~= "number"
-		or placeId ~= placeId -- NaN
-		or placeId <= 0
-		or math.floor(placeId) ~= placeId
-	then
+	if not VoteRules.isValidPlaceId(placeId) then
 		remotes.Notify:FireClient(player, "That destination is not valid.")
 		return
 	end
@@ -118,16 +137,8 @@ function TeleportManager.requestTeleport(self: TeleportManager, player: Player, 
 		return
 	end
 
-	-- Required voters = everyone except the initiator, who is treated as having
-	-- accepted by virtue of requesting the teleport.
-	local votes: { [number]: boolean } = {}
-	local requiredCount = 0
-	for _, userId in party.memberIds do
-		if userId ~= player.UserId then
-			votes[userId] = false
-			requiredCount += 1
-		end
-	end
+	-- Required voters = everyone except the initiator.
+	local votes, requiredCount = VoteRules.requiredVoters(party.memberIds, player.UserId)
 
 	self._nextToken += 1
 	local session: Session = {
@@ -148,32 +159,38 @@ function TeleportManager.requestTeleport(self: TeleportManager, player: Player, 
 		return
 	end
 
+	self:_openVote(session, party, player)
+end
+
+-- A new round has required voters: prompt them, publish the opening tally, and
+-- arm the vote timeout.
+function TeleportManager._openVote(
+	self: TeleportManager,
+	session: Session,
+	party: PartyService.Party,
+	initiator: Player
+)
 	-- Prompt every other member to vote.
 	local request: Types.VoteRequest = {
 		token = session.token,
-		initiatorName = player.DisplayName,
-		placeId = placeId,
+		initiatorName = initiator.DisplayName,
+		placeId = session.placeId,
 		timeoutSeconds = Config.voteTimeoutSeconds,
 	}
 	for _, member in self._deps.partyService:getMemberPlayers(party) do
-		if member.UserId ~= player.UserId then
-			remotes.VoteRequested:FireClient(member, request)
+		if member.UserId ~= initiator.UserId then
+			self._deps.remotes.VoteRequested:FireClient(member, request)
 		end
 	end
 	-- Then send the opening tally to everyone (the initiator included).
 	self:_broadcastProgress(session)
-	self._deps.onPhaseChanged(party.id)
+	self._deps.onPhaseChanged(session.partyId)
 
 	-- Fail closed: if a member never answers in time, their vote becomes a Cancel,
 	-- which aborts the round. The token guard makes this timer a no-op if the round
 	-- already advanced or ended.
-	local token = session.token
-	local partyId = session.partyId
-	task.delay(Config.voteTimeoutSeconds, function()
-		local current = self._sessions[partyId]
-		if current and current.token == token and current.phase == "Voting" then
-			self:_abort(current, "VoteTimedOut")
-		end
+	self:_afterInPhase(session, "Voting", Config.voteTimeoutSeconds, function(current: Session)
+		self:_abort(current, "VoteTimedOut")
 	end)
 end
 
@@ -255,13 +272,8 @@ function TeleportManager._startCountdown(self: TeleportManager, session: Session
 	self:_fireToParty(session.partyId, self._deps.remotes.CountdownStarted, payload)
 	self._deps.onPhaseChanged(session.partyId)
 
-	local token = session.token
-	local partyId = session.partyId
-	task.delay(Config.countdownSeconds, function()
-		local current = self._sessions[partyId]
-		if current and current.token == token and current.phase == "Countdown" then
-			self:_finish(current)
-		end
+	self:_afterInPhase(session, "Countdown", Config.countdownSeconds, function(current: Session)
+		self:_finish(current)
 	end)
 end
 

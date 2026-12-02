@@ -11,6 +11,9 @@ local Shared = ReplicatedStorage:WaitForChild("PartyShared")
 local Config = require(Shared:WaitForChild("Config"))
 local Types = require(Shared:WaitForChild("Types"))
 
+-- Rejection message for a player who tries to create or join while in a party.
+local ALREADY_IN_PARTY = "You are already in a party."
+
 -- A party as stored on the server. `memberIds` is ordered: index 1 is the oldest
 -- remaining member and is promoted to leader if the current leader leaves.
 export type Party = {
@@ -81,7 +84,7 @@ end
 -- (false, message) explaining why it could not be created.
 function PartyService.create(self: PartyService, player: Player): (boolean, string)
 	if self._playerParty[player.UserId] then
-		return false, "You are already in a party."
+		return false, ALREADY_IN_PARTY
 	end
 	local id = self:_allocateId()
 	self._parties[id] = {
@@ -97,7 +100,7 @@ end
 -- Add `player` to an existing party. Enforces the capacity cap.
 function PartyService.join(self: PartyService, player: Player, partyId: string): (boolean, string)
 	if self._playerParty[player.UserId] then
-		return false, "You are already in a party."
+		return false, ALREADY_IN_PARTY
 	end
 	local party = self._parties[partyId]
 	if not party then
